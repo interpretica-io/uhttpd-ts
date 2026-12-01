@@ -1,0 +1,10 @@
+# Build + run artifacts (produced on the native host; never committed)
+build/
+build-dut/
+dut-prefix/
+tmp/
+workspace/
+meson-logs/
+log.txt
+*.log
+builder.log.*

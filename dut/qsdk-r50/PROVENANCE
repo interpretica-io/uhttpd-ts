@@ -1,0 +1,4 @@
+QSDK win_qsdk.common.1.0.r50
+clo/qsdk/oss/system/openwrt_repo @ 16fe32f05e3168d07f95ec4c3dd2a94488b99848
+package/network/services/uhttpd/patches/ (10 patches)
+uhttpd upstream: git.openwrt.org/project/uhttpd.git @ 7e64e8bad2415cec0a6d9770ec379db54273c7a7 (PKG_RELEASE 5, 2025-07-06)

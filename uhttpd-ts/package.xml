@@ -1,0 +1,67 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>uhttpd Security Test Suite</description>
+
+    <!-- @page uhttpd-ts uhttpd Security Test Suite
+          @objective AI-designed suite hunting defects in uhttpd + mod-ubus as
+          Qualcomm QSDK ships it (the LuCI web backend / HTTP->ubus JSON-RPC
+          proxy on OpenWrt-based Qualcomm devices). Second suite in this repo;
+          reuses the dnsmasq-ts framework and ubus build. See COVERAGE.md.
+
+          @par Test Groups:
+          - @ref uhttpd-ts-mem-safety - Request-decoder memory safety (uh_urldecode, uh_b64decode)
+          - @ref uhttpd-ts-ubus-acl - mod-ubus HTTP->ubus JSON-RPC access control
+          - @ref uhttpd-ts-http-conf - live HTTP request-handling conformance
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page uhttpd-ts-prologue Test Suite Prologue
+              @objective Prepare test environment for all test groups.
+
+              @par Scenario:
+              -# No special setup is required at suite level.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Prepare test environment.
+
+                    - No special setup is required at suite level.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page uhttpd-ts-epilogue Test Suite Epilogue
+              @objective Finalize test execution and clean up resources.
+
+              @par Scenario:
+              -# No cleanup actions are required.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize test execution.
+
+                    - No cleanup actions are required at suite level.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- Test groups run in order. -->
+        <run>
+            <package name="mem-safety" />
+        </run>
+        <run>
+            <package name="ubus-acl" />
+        </run>
+        <run>
+            <package name="http-conf" />
+        </run>
+    </session>
+</package>
