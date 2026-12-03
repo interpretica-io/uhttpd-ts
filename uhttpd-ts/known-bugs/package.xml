@@ -1,0 +1,73 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Known-bugs tests</description>
+
+    <!-- @page uhttpd-ts-known-bugs Known-bugs Tests
+          @objective Record the status of the parse-path findings.
+
+          @par Test Groups:
+          - @ref uhttpd-ts-known-bugs-status - records that none reproduces
+
+          @par Notes:
+          - No memory-safety defect reproduces in the HTTP request-line parser
+            at the pinned revision (docs/findings-intake.md). The pin is the
+            QSDK-hardened uhttpd, with the request-parser patches applied.
+          - The QSDK decoder fixes (patch 0007 uh_urldecode, patch 0009
+            uh_b64decode) are in utils.c, not in the request parser under
+            test, so they are out of scope for this rebuild (decisions.md D11).
+          - When a request-parse defect is found (for example by the fuzz
+            campaign, decision D7), a reproduce test is added here, generating
+            the crashing input at run time and never committing it (D5), with
+            a stable verdict that conf/trc.xml carries as result="FAILED".
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Prepare the known-bugs group.
+
+                    - No reproduction is built; none reproduces at the pin.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the known-bugs group.
+
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page uhttpd-ts-known-bugs-status Known-bugs Status
+              @objective Record that no parse-path defect reproduces at the pin.
+
+              @par Scenario:
+              -# Record the intake result in the log.
+
+              @par Expected Results:
+              - The test passes and the report shows the status explicitly.
+        -->
+        <run name="status">
+            <script name="status">
+                <objective>
+                    Record that no request-parse defect reproduces at the pin.
+
+                    - The pin is the QSDK-hardened uhttpd request parser.
+                    - The utils.c decoder fixes are out of scope.
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>
