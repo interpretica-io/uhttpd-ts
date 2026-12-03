@@ -221,9 +221,39 @@ the choice, the reason, the consequences, and how a run verifies the choice.
   reference roots the daemon functions, gc-sections drops them, and only
   `client_parse_request` is linked and fuzzed. This is the dnsmasq-ts and
   umdns-ts technique for isolating one function out of a monolithic daemon.
+- **AddressSanitizer roots a second thing: a static dispatch table.** The native
+  run found that the coverage allowlist alone was not enough: the parse-safety
+  prologue still failed to link because `client_header_cb` (and its whole call
+  graph) survived gc-sections. The cause is `client.c`'s static read-callback
+  table `read_cbs[] = { client_init_cb, client_header_cb, client_data_cb }`.
+  AddressSanitizer instruments and registers every global, and on a toolchain
+  where ASan global dead-stripping is off (the Linux default) that registration
+  roots `read_cbs`, which roots all three callbacks and everything they reach,
+  so gc-sections cannot drop them and their daemon callees (`ustream_printf`,
+  `uloop_timeout_set`, `uh_handle_request`, `uh_split_header`, the chunked and
+  tls helpers) are undefined. This is the umdns-ts `queries`/`avl_strcmp` class
+  of defect. The deployment consumer does not hit it because it is not built
+  with ASan. The fix has two parts: the ASan target passes
+  `-fsanitize-address-globals-dead-stripping`, which makes ASan register globals
+  in the dead-strip-compatible form so gc-sections drops the unreferenced
+  `read_cbs` and the whole kept graph (this is the default on macOS, which is
+  why the first local validation did not show the failure); and the harness
+  ships link-only stubs for that graph's cross-unit callees as a portable
+  fallback, so the link resolves even on a toolchain where the global is still
+  kept. None of the stubbed functions is ever executed, because the harness
+  calls only `client_parse_request`, which is on no path to the read callbacks.
+  The exact set of callees that survives depends on the compiler's inlining (the
+  native run showed six; a local build with the flag off showed fourteen), so
+  the harness stubs the full observed graph, a superset of any one toolchain's
+  set.
 - **Verification.** The deployment and parse-safety prologues build with these
   flags; a link failure fails the group. The isolation was validated locally on
-  macOS with the macOS dead-strip equivalent (`-dead_strip`).
+  macOS: the consumer links clean with `-dead_strip`; the ASan target links
+  clean with the globals-dead-stripping flag (the primary fix), and also links
+  clean with the flag forced off at both `-O1` and `-O2` (the stub fallback
+  resolves the rooted graph). The `-fsanitize=fuzzer` coverage-allowlist link
+  itself is reproduced from the dnsmasq-ts and umdns-ts native runs; Apple clang
+  ships no libFuzzer.
 
 ## D11: The QSDK memory-safety fixes are in utils.c, out of scope for this rebuild
 

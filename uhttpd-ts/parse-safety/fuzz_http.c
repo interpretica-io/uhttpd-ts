@@ -31,14 +31,22 @@
  * uhttpd.h pulls in only the libubox headers.
  */
 
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <libubox/blobmsg.h>
+#include <libubox/blob.h>
+#include <libubox/ustream.h>
+#include <libubox/uloop.h>
 
-/* The one real libubox symbol the kept parser references. Stub it. */
+#include "uhttpd.h"
+
+/* The one real libubox symbol the kept parser references on the fuzzed
+ * path. Stub it: read the value bytes so a bad pointer from the parser
+ * faults under ASan. */
 int
 blobmsg_add_field(struct blob_buf *buf, int type, const char *name,
                   const void *data, unsigned int len)
@@ -54,6 +62,87 @@ blobmsg_add_field(struct blob_buf *buf, int type, const char *name,
     (void)name;
     return sum & 1;
 }
+
+/*
+ * Link-only stubs for the daemon callees of the read-callback graph.
+ *
+ * client.c holds a static read-callback dispatch table
+ * (read_cbs[] = { client_init_cb, client_header_cb, client_data_cb }).
+ * Under -fsanitize=address, AddressSanitizer registers every instrumented
+ * global, and on a toolchain where ASan global dead-stripping is off (the
+ * Linux default) that registration roots read_cbs, which roots all three
+ * callbacks and their whole call graph. The linker's dead-code strip then
+ * keeps them, so their cross-unit daemon callees must resolve, even though
+ * none of them is ever called: the harness calls only client_parse_request,
+ * which is on no path to the read callbacks.
+ *
+ * The real fix is the -fsanitize-address-globals-dead-stripping flag the
+ * tsapi_build ASan target passes, which lets the strip drop read_cbs (and
+ * the whole kept graph), so no stub is referenced. These stubs are the
+ * portable fallback that resolves the link if the global is still kept:
+ * the exact set that survives varies with the compiler's inlining, so this
+ * covers the full graph observed (a superset of any single toolchain's set).
+ * Each stub is never executed; where a pointer argument is involved it
+ * touches the first byte so a stray call would fault under ASan rather than
+ * pass silently. None collides with a real symbol: no libubox object and no
+ * other uhttpd unit is linked (decision D10).
+ */
+#define TS_TOUCH(p)  ((void)*(volatile const char *)(p))
+
+void uh_handle_request(struct client *cl) { TS_TOUCH(cl); }
+int  uh_first_tls_port(int family) { (void)family; return -1; }
+bool uh_use_chunked(struct client *cl) { TS_TOUCH(cl); return false; }
+char *uh_split_header(char *str) { TS_TOUCH(str); return NULL; }
+
+void
+uh_chunk_printf(struct client *cl, const char *format, ...)
+{
+    TS_TOUCH(cl);
+    (void)format;
+}
+
+void
+uh_chunk_vprintf(struct client *cl, const char *format, va_list arg)
+{
+    TS_TOUCH(cl);
+    (void)format;
+    (void)arg;
+}
+
+void uh_chunk_eof(struct client *cl) { TS_TOUCH(cl); }
+
+bool uh_addr_rfc1918(struct uh_addr *addr) { TS_TOUCH(addr); return false; }
+
+int
+ustream_printf(struct ustream *s, const char *format, ...)
+{
+    TS_TOUCH(s);
+    (void)format;
+    return 0;
+}
+
+void ustream_consume(struct ustream *s, int len) { TS_TOUCH(s); (void)len; }
+
+char *
+ustream_get_read_buf(struct ustream *s, int *buflen)
+{
+    TS_TOUCH(s);
+    if (buflen != NULL)
+        *buflen = 0;
+    return NULL;
+}
+
+int blob_buf_init(struct blob_buf *buf, int id) { TS_TOUCH(buf); (void)id; return 0; }
+
+int
+uloop_timeout_set(struct uloop_timeout *timeout, int msecs)
+{
+    TS_TOUCH(timeout);
+    (void)msecs;
+    return 0;
+}
+
+int uloop_timeout_cancel(struct uloop_timeout *timeout) { TS_TOUCH(timeout); return 0; }
 
 #include "client.c"
 

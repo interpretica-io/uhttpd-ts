@@ -44,8 +44,14 @@ The fuzz build adds `-fsanitize=fuzzer`, whose SanitizerCoverage PC-table would
 otherwise root the dropped daemon functions and break the link, so coverage is
 scoped to the parse entry with
 `-fsanitize-coverage-allowlist=parse-safety/cov-allowlist.txt`
-(`fun:client_parse_request`, `fun:LLVMFuzzerTestOneInput`). This is the
-dnsmasq-ts and umdns-ts technique. See `docs/decisions.md` D10.
+(`fun:client_parse_request`, `fun:LLVMFuzzerTestOneInput`). AddressSanitizer
+also roots `client.c`'s static read-callback table `read_cbs[]` (which points
+at `client_header_cb` and the other read callbacks), so the build also passes
+`-fsanitize-address-globals-dead-stripping` to let gc-sections drop that global,
+and the harness ships link-only stubs for the callbacks' daemon callees as a
+portable fallback (never executed; the harness calls only
+`client_parse_request`). This is the dnsmasq-ts and umdns-ts technique. See
+`docs/decisions.md` D10.
 
 ## Groups
 

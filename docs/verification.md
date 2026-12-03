@@ -43,6 +43,19 @@ was verified during the rebuild and what remains for the central run.
   libFuzzer); the coverage-allowlist link behaviour is reproduced from the
   dnsmasq-ts and umdns-ts native runs and is confirmed by the central run.
 
+## Fixed after the first native run
+
+- **The parse-safety prologue (ASan fuzz-target link) failed on the first native
+  run.** The coverage allowlist alone left `client_header_cb` and its graph in
+  the link, because AddressSanitizer's global registration roots `client.c`'s
+  static `read_cbs[]` dispatch table (decision D10). Fix: the ASan target now
+  passes `-fsanitize-address-globals-dead-stripping` (drops the rooted global so
+  gc-sections removes the whole kept graph), and the harness carries link-only
+  stubs for that graph's daemon callees as a portable fallback. Re-validated
+  locally on macOS: the ASan target links clean with the flag, and also with the
+  flag forced off at `-O1` and `-O2` (the stubs resolve the rooted graph). The
+  deployment, known-bugs and analyzer groups passed on the first native run.
+
 ## Expected result shape
 
 All iterations pass, except that the host-baseline audit iterations may report

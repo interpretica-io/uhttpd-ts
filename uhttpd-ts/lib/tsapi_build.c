@@ -271,15 +271,27 @@ tsapi_build_asan_target(tapi_job_factory_t *factory, const char *harness_src,
     const char *includes[] = { TSAPI_UHTTPD_INC, TSAPI_LIBUBOX_INC };
     const char *defines[] = { "_GNU_SOURCE" };
     /*
-     * Coverage is restricted to the parse entry (the last cflag). Without
-     * it the coverage PC-table holds a pointer to every function in
+     * Coverage is restricted to the parse entry (the allowlist cflag).
+     * Without it the coverage PC-table holds a pointer to every function in
      * client.c, which roots the daemon functions so -Wl,--gc-sections
      * cannot drop them and their callees (ustream, uloop, uh_handle_request,
      * the tls path) fail the link. See decision D10 and
      * parse-safety/cov-allowlist.txt.
+     *
+     * -fsanitize-address-globals-dead-stripping is the second half of the
+     * isolation under ASan. client.c holds a static read-callback dispatch
+     * table (read_cbs[]) that points at client_header_cb and the other read
+     * callbacks. AddressSanitizer instruments and registers every global,
+     * and on a toolchain where ASan global dead-stripping is off (the Linux
+     * default) that registration roots read_cbs, which roots the whole read
+     * callback graph, which gc-sections then cannot drop, so its daemon
+     * callees fail the link. This flag makes ASan register globals in the
+     * dead-strip-compatible form, so gc-sections drops the unreferenced
+     * read_cbs and the whole kept graph with it. The harness also ships
+     * link-only stubs for that graph's callees as a portable fallback.
      */
     te_string    allow_flag = TE_STRING_INIT;
-    const char  *cflags[5];
+    const char  *cflags[6];
     const char  *ldflags[] = { "-Wl,--gc-sections" };
     tapi_cc_opt  opt = tapi_cc_default_opt;
     tapi_cc_app *app = NULL;
@@ -291,7 +303,8 @@ tsapi_build_asan_target(tapi_job_factory_t *factory, const char *harness_src,
     cflags[1] = "-fno-omit-frame-pointer";
     cflags[2] = "-ffunction-sections";
     cflags[3] = "-fdata-sections";
-    cflags[4] = allow_flag.ptr;
+    cflags[4] = "-fsanitize-address-globals-dead-stripping";
+    cflags[5] = allow_flag.ptr;
 
     opt.sources = sources;
     opt.n_sources = TE_ARRAY_LEN(sources);
