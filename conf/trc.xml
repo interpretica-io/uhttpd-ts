@@ -92,9 +92,11 @@
 
           <test name="fuzz_parse" type="script">
             <objective>The fuzzing campaign really fuzzed</objective>
-            <!-- Passes when the campaign executed and coverage moved, or it
-                 reached a parser frame. Crashes are logged, not failed
-                 (decision D7). On the hardened pin it passes with no crash. -->
+            <!-- Passes when the campaign executed (the execs count), or it
+                 reached a parser frame. Coverage is not a threshold (it stays
+                 0 for the clean parser under the allowlist). Crashes are
+                 logged, not failed (decision D7). On the hardened pin it
+                 passes with no crash. -->
             <iter result="PASSED"/></test>
 
           <test name="epilogue" type="script"><objective>Group epilogue</objective>

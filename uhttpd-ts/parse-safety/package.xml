@@ -132,7 +132,8 @@
               @par Scenario:
               -# Build a factory on the IUT agent.
               -# Run the libFuzzer campaign single-process through tapi_fuzz.
-              -# Check the campaign executed and coverage moved.
+              -# Check the campaign executed (the execs count; coverage is
+                 not a threshold, see fuzz_parse.c).
               -# Collect, deduplicate and log the crashes (D7).
 
               @par Expected Results:

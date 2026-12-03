@@ -116,12 +116,19 @@ the choice, the reason, the consequences, and how a run verifies the choice.
   does neither (its periodic stats are not parsed and it does not persist the
   artifacts), so a forked run over a clean DUT would wrongly look like it never
   fuzzed. The iteration passes when `tapi_fuzz_check_progress` reports enough
-  execs and coverage, or when a collected crash is a real defect (a saved
+  execs, or when a collected crash is a real defect (a saved
   `crash-`/`oom-`/`leak-` artifact, a replay whose sanitizer report kind is not
   NONE, or a signature naming `client_parse_request` / `client.c` or a resource
   fault). It fails only when neither holds, which is a broken harness. The
-  campaign sets `rss_limit_mb` and `-malloc_limit_mb` so an oversized allocation
-  would abort deterministically as an `oom-` artifact.
+  execs count is the reliable "did it fuzz" signal; the coverage threshold is
+  set to 0, because SanitizerCoverage is scoped to `client_parse_request` by
+  the allowlist and the clean parser rejects random input at the same early
+  token check, so libFuzzer grows no new coverage feature and reports coverage
+  0 even after millions of execs (the same reason dnsmasq-ts and umdns-ts set
+  their coverage threshold to 0). Deterministic reachability of each parse path
+  stays in `parse_drive`, not in the coverage count. The campaign sets
+  `rss_limit_mb` and `-malloc_limit_mb` so an oversized allocation would abort
+  deterministically as an `oom-` artifact.
 - **Reason.** This keeps the "did it really fuzz" check as the pass criterion and
   keeps any nondeterministic crash out of TRC. On the hardened pin the progress
   check is expected to pass with no defect saved.
