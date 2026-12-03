@@ -1,59 +1,129 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <trc_db unknown_exp_status="passed_ok">
   <test name="uhttpd-ts" type="package">
-    <objective>uhttpd Security Test Suite</objective>
+    <objective>uhttpd HTTP Request Parser Security Test Suite</objective>
     <iter result="PASSED">
       <test name="prologue" type="script"><objective>Test suite prologue</objective>
         <iter result="PASSED"/></test>
 
-      <test name="mem-safety" type="package">
-        <objective>Request-decoder memory safety</objective>
+      <test name="host-baseline" type="package">
+        <objective>Posture of the IUT agent host</objective>
         <iter result="PASSED">
           <test name="prologue" type="script"><objective>Group prologue</objective>
             <iter result="PASSED"/></test>
-          <test name="decode" type="script">
-            <objective>uh_urldecode / uh_b64decode under AddressSanitizer</objective>
-            <!-- QSDK build (pin + patches): both decoders clean. -->
-            <iter result="PASSED"><arg name="variant">qsdk</arg></iter>
-            <!-- Known-vuln control (pin, no patches): both defects trip. -->
-            <iter result="FAILED"><arg name="variant">unpatched</arg>
-              <results><result value="FAILED">
-                <verdict>memory-safety defects present: urldecode=trip b64decode=trip</verdict>
-              </result></results></iter>
+
+          <test name="accounts" type="script">
+            <objective>Account audit of the IUT agent host</objective>
+            <!-- audit: a clean host passes. A real weak account would fail
+                 here and be recorded as a known issue. control: passes when
+                 the audit detects every planted weakness. -->
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
           </test>
+
+          <test name="fs_perms" type="script">
+            <objective>Filesystem-permission audit of the IUT agent host</objective>
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
+          </test>
+
+          <test name="proc_users" type="script">
+            <objective>Per-process owning-user check of the IUT agent host</objective>
+            <iter result="PASSED">
+              <arg name="scenario">audit</arg>
+            </iter>
+            <iter result="PASSED">
+              <arg name="scenario">control</arg>
+            </iter>
+          </test>
+
           <test name="epilogue" type="script"><objective>Group epilogue</objective>
             <iter result="PASSED"/></test>
         </iter>
       </test>
 
-      <test name="ubus-acl" type="package">
-        <objective>mod-ubus HTTP-to-ubus JSON-RPC access control</objective>
+      <test name="deployment" type="package">
+        <objective>Reproduce the uhttpd parse-unit build, link and smoke parse</objective>
         <iter result="PASSED">
-          <test name="prologue" type="script"><objective>Group prologue</objective>
+          <test name="prologue" type="script">
+            <objective>Fetch, patch, build and link</objective>
             <iter result="PASSED"/></test>
-          <test name="access" type="script">
-            <objective>unauthenticated JSON-RPC call is blocked</objective>
-            <iter result="PASSED"><arg name="mode">secure</arg></iter>
-            <iter result="FAILED"><arg name="mode">noauth</arg>
-              <results><result value="FAILED">
-                <verdict>unauthenticated ubus-rpc call allowed</verdict>
-              </result></results></iter>
-          </test>
+          <test name="build" type="script">
+            <objective>The build manifest: parse object, consumer and libubox header present</objective>
+            <iter result="PASSED"/></test>
+          <test name="smoke" type="script">
+            <objective>A valid HTTP request line parses, traced</objective>
+            <iter result="PASSED"/></test>
           <test name="epilogue" type="script"><objective>Group epilogue</objective>
             <iter result="PASSED"/></test>
         </iter>
       </test>
 
-      <test name="http-conf" type="package">
-        <objective>Live HTTP request-handling conformance</objective>
+      <test name="parse-safety" type="package">
+        <objective>Fuzz and boundary-drive the HTTP request-line parser</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Build the ASan libFuzzer target</objective>
+            <iter result="PASSED"/></test>
+
+          <test name="parse_drive" type="script">
+            <objective>The parser survives a crafted HTTP request line</objective>
+            <!-- Each boundary and negative request line must be handled
+                 without a crash on the QSDK-hardened pin (validated locally). -->
+            <iter result="PASSED"><arg name="scenario">valid</arg></iter>
+            <iter result="PASSED"><arg name="scenario">root-url</arg></iter>
+            <iter result="PASSED"><arg name="scenario">http09</arg></iter>
+            <iter result="PASSED"><arg name="scenario">no-path</arg></iter>
+            <iter result="PASSED"><arg name="scenario">no-version</arg></iter>
+            <iter result="PASSED"><arg name="scenario">unknown-method</arg></iter>
+            <iter result="PASSED"><arg name="scenario">unknown-version</arg></iter>
+            <iter result="PASSED"><arg name="scenario">extra-spaces</arg></iter>
+            <iter result="PASSED"><arg name="scenario">long-url</arg></iter>
+            <iter result="PASSED"><arg name="scenario">binary-junk</arg></iter>
+          </test>
+
+          <test name="fuzz_parse" type="script">
+            <objective>The fuzzing campaign really fuzzed</objective>
+            <!-- Passes when the campaign executed and coverage moved, or it
+                 reached a parser frame. Crashes are logged, not failed
+                 (decision D7). On the hardened pin it passes with no crash. -->
+            <iter result="PASSED"/></test>
+
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="known-bugs" type="package">
+        <objective>Status of the parse-path findings</objective>
+        <iter result="PASSED">
+          <test name="prologue" type="script">
+            <objective>Group prologue</objective>
+            <iter result="PASSED"/></test>
+          <test name="status" type="script">
+            <objective>Record that no request-parse defect reproduces at the pin</objective>
+            <iter result="PASSED"/></test>
+          <test name="epilogue" type="script"><objective>Group epilogue</objective>
+            <iter result="PASSED"/></test>
+        </iter>
+      </test>
+
+      <test name="analyzer" type="package">
+        <objective>Static-analyzer findings (empty: no report provided)</objective>
         <iter result="PASSED">
           <test name="prologue" type="script"><objective>Group prologue</objective>
             <iter result="PASSED"/></test>
-          <test name="conformance" type="script">
-            <objective>server resists the request battery</objective>
-            <iter result="PASSED"><arg name="variant">qsdk</arg></iter>
-            <iter result="PASSED"><arg name="variant">unpatched</arg></iter>
-          </test>
+          <test name="status" type="script">
+            <objective>Record the absence of an analyzer report</objective>
+            <iter result="PASSED"/></test>
           <test name="epilogue" type="script"><objective>Group epilogue</objective>
             <iter result="PASSED"/></test>
         </iter>

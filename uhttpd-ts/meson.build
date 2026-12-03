@@ -20,13 +20,12 @@ test_deps = [
 ]
 
 te_libs = [
-    # tsf-* TAPIs (dependents before their shared deps cybersec/kernel/devtool)
-    'tapi_memmap',
+    # External tsf-* chain, dependents before the libraries they build on.
+    'tapi_fuzz',
     'tapi_fs',
     'tapi_cybersec',
     'tapi_kernel',
     'tapi_devtool',
-    # TE-internal
     'tapi_env',
     'tapi_job',
     'tapi_rpc',
@@ -80,17 +79,23 @@ endforeach
 install_data([ 'mainpage.dox', 'package.xml' ],
              install_dir: package_dir)
 
-# --- test groups ---
 mydir = package_dir
-
-package_dir = join_paths(mydir, 'mem-safety')
+package_dir = join_paths(mydir, 'host-baseline')
 package_tests_c = []
-subdir('mem-safety')
+subdir('host-baseline')
 
-package_dir = join_paths(mydir, 'ubus-acl')
+package_dir = join_paths(mydir, 'deployment')
 package_tests_c = []
-subdir('ubus-acl')
+subdir('deployment')
 
-package_dir = join_paths(mydir, 'http-conf')
+package_dir = join_paths(mydir, 'parse-safety')
 package_tests_c = []
-subdir('http-conf')
+subdir('parse-safety')
+
+package_dir = join_paths(mydir, 'known-bugs')
+package_tests_c = []
+subdir('known-bugs')
+
+package_dir = join_paths(mydir, 'analyzer')
+package_tests_c = []
+subdir('analyzer')

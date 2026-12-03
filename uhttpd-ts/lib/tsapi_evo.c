@@ -5,7 +5,7 @@
  *
  * Copyright (C) 2025-2026 Interpretica Unipessoal Lda
  *
- * @author Aleksandr Terentev <aleksandr.terentev@interpretica.io>
+ * @author Maxim Menshikov <maxim.menshikov@interpretica.io>
  */
 
 #define TE_LGR_USER      "TSAPI Evo"

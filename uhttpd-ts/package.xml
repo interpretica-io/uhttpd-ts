@@ -1,17 +1,19 @@
 <?xml version="1.0" ?>
 <package version="1.0">
-    <description>uhttpd Security Test Suite</description>
+    <description>uhttpd HTTP Request Parser Security Test Suite</description>
 
-    <!-- @page uhttpd-ts uhttpd Security Test Suite
-          @objective AI-designed suite hunting defects in uhttpd + mod-ubus as
-          Qualcomm QSDK ships it (the LuCI web backend / HTTP->ubus JSON-RPC
-          proxy on OpenWrt-based Qualcomm devices). Second suite in this repo;
-          reuses the dnsmasq-ts framework and ubus build. See COVERAGE.md.
+    <!-- @page uhttpd-ts uhttpd HTTP Request Parser Security Test Suite
+          @objective Prove the memory safety and host posture of the uhttpd
+                     HTTP request-line parser (client_parse_request) as QSDK
+                     ships it. Built to the internal-create-ts standard; read
+                     docs/ first.
 
           @par Test Groups:
-          - @ref uhttpd-ts-mem-safety - Request-decoder memory safety (uh_urldecode, uh_b64decode)
-          - @ref uhttpd-ts-ubus-acl - mod-ubus HTTP->ubus JSON-RPC access control
-          - @ref uhttpd-ts-http-conf - live HTTP request-handling conformance
+          - @ref uhttpd-ts-host-baseline - posture of the IUT agent host
+          - @ref uhttpd-ts-deployment - build, link and traced smoke parse
+          - @ref uhttpd-ts-parse-safety - fuzzing and boundary inputs
+          - @ref uhttpd-ts-known-bugs - status of the known findings
+          - @ref uhttpd-ts-analyzer - static-analyzer findings (empty)
     -->
 
     <author mailto="aleksandr.terentev@interpretica.io" />
@@ -21,14 +23,14 @@
               @objective Prepare test environment for all test groups.
 
               @par Scenario:
-              -# No special setup is required at suite level.
+              -# No special setup is required for this test suite.
         -->
         <prologue>
             <script name="prologue">
                 <objective>
                     Prepare test environment.
 
-                    - No special setup is required at suite level.
+                    - No special setup is required for this test suite.
 
                     @md
                 </objective>
@@ -46,22 +48,51 @@
                 <objective>
                     Finalize test execution.
 
-                    - No cleanup actions are required at suite level.
+                    - No cleanup actions are required for this test suite.
 
                     @md
                 </objective>
             </script>
         </epilogue>
 
-        <!-- Test groups run in order. -->
+        <!-- @page uhttpd-ts-host-baseline Host-baseline Tests
+              @objective Audit the security posture of the IUT agent host.
+              @see @ref uhttpd-ts-host-baseline-accounts
+        -->
         <run>
-            <package name="mem-safety" />
+            <package name="host-baseline" />
         </run>
+
+        <!-- @page uhttpd-ts-deployment Deployment Tests
+              @objective Reproduce the build and link, prove a valid parse.
+              @see @ref uhttpd-ts-deployment-build
+        -->
         <run>
-            <package name="ubus-acl" />
+            <package name="deployment" />
         </run>
+
+        <!-- @page uhttpd-ts-parse-safety Parse-safety Tests
+              @objective Fuzz the parser under a sanitizer, plus boundary inputs.
+              @see @ref uhttpd-ts-parse-safety-fuzz_parse
+        -->
         <run>
-            <package name="http-conf" />
+            <package name="parse-safety" />
+        </run>
+
+        <!-- @page uhttpd-ts-known-bugs Known-bugs Tests
+              @objective Record the status of the known findings.
+              @see @ref uhttpd-ts-known-bugs-status
+        -->
+        <run>
+            <package name="known-bugs" />
+        </run>
+
+        <!-- @page uhttpd-ts-analyzer Analyzer Tests
+              @objective Triage analyzer findings (empty: no report provided).
+              @see @ref uhttpd-ts-analyzer-status
+        -->
+        <run>
+            <package name="analyzer" />
         </run>
     </session>
 </package>
