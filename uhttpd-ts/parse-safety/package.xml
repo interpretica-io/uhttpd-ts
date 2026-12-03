@@ -1,0 +1,159 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Parse-safety tests</description>
+
+    <!-- @page uhttpd-ts-parse-safety Parse-safety Tests
+          @objective Drive client_parse_request with a fuzzer under a
+                     sanitizer and with crafted boundary request lines.
+
+          @par Test Groups:
+          - @ref uhttpd-ts-parse-safety-parse_drive - boundary and negative inputs
+          - @ref uhttpd-ts-parse-safety-fuzz_parse - the fuzzing campaign
+
+          @par Requirements:
+          REQ-PARSE-1, REQ-ROB-1, REQ-ROB-2, REQ-RES-1, REQ-SEC-1, REQ-SEC-2
+
+          @par Notes:
+          - The prologue builds the libFuzzer target under AddressSanitizer
+            with tapi_cc (decision D3, no hand-rolled fuzzer script), with
+            dead-code strip and a coverage allowlist so only
+            client_parse_request is kept (decision D10).
+          - fuzz_parse runs single-process (not forked) and fails only on a
+            campaign that neither progressed nor saved a real defect; crashes
+            are logged, not failed (decision D7, OQ-3).
+    -->
+
+    <author mailto="aleksandr.terentev@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page uhttpd-ts-parse-safety-prologue Parse-safety Group Prologue
+              @objective Fetch and patch the source, build the ASan libFuzzer
+                         target.
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Fetch and patch the pinned source; create the corpus dirs.
+              -# Build the libFuzzer target with -fsanitize=fuzzer,address.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Build the libFuzzer target under AddressSanitizer.
+
+                    - Fetch and patch the pinned uhttpd source.
+                    - Compile fuzz_http.c (which includes client.c) into one
+                      ASan target with dead-code strip and a coverage allowlist.
+
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page uhttpd-ts-parse-safety-epilogue Parse-safety Group Epilogue
+              @objective Finalize the parse-safety group.
+
+              @par Scenario:
+              -# The crafted inputs stay on the agent; nothing to undo (D5).
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>
+                    Finalize the parse-safety group.
+
+                    - Crafted inputs stay on the agent, out of the repo (D5).
+                    - Nothing to undo.
+
+                    @md
+                </objective>
+            </script>
+        </epilogue>
+
+        <!-- @page uhttpd-ts-parse-safety-parse_drive Boundary and Negative Inputs
+              @objective The request-line parser survives crafted HTTP request
+                         lines on the pinned revision.
+
+              @par Requirements:
+              REQ-PARSE-1, REQ-ROB-1, REQ-ROB-2, REQ-RES-1
+
+              @par Test Parameters:
+              | Parameter | Values                                               | Description                 |
+              |===========|======================================================|=============================|
+              | scenario  | valid / root-url / http09 / no-path / no-version / unknown-method / unknown-version / extra-spaces / long-url / binary-junk | The crafted request line |
+
+              @par Scenario:
+              -# Parse the scenario parameter.
+              -# Build the crafted request line and write it to the agent.
+              -# Replay it against the ASan target as one program.
+              -# The target must exit 0 (no crash, no ASan error).
+
+              @par Expected Results:
+              - Every scenario exits 0: the parser handled the request line.
+        -->
+        <run name="parse_drive">
+            <script name="parse_drive">
+                <objective>
+                    Deterministic boundary and negative HTTP request lines.
+
+                    - valid / root-url: a well-formed request line and the
+                      root URL.
+                    - http09: an HTTP/0.9 request line.
+                    - no-path / no-version: a line missing a token.
+                    - unknown-method / unknown-version: an unlisted token.
+                    - extra-spaces: leading, collapsed and trailing spaces.
+                    - long-url: a very long URL (tokenizer and store at length).
+                    - binary-junk: non-printable bytes, no delimiter.
+                    - Each must be handled without a crash (REQ-ROB, REQ-RES).
+
+                    @md
+                </objective>
+            </script>
+
+            <arg name="scenario">
+                <value>valid</value>
+                <value>root-url</value>
+                <value>http09</value>
+                <value>no-path</value>
+                <value>no-version</value>
+                <value>unknown-method</value>
+                <value>unknown-version</value>
+                <value>extra-spaces</value>
+                <value>long-url</value>
+                <value>binary-junk</value>
+            </arg>
+        </run>
+
+        <!-- @page uhttpd-ts-parse-safety-fuzz_parse Fuzzing Campaign
+              @objective Fuzz client_parse_request under a sanitizer and prove
+                         the campaign really fuzzed.
+
+              @par Requirements:
+              REQ-SEC-1, REQ-SEC-2
+
+              @par Scenario:
+              -# Build a factory on the IUT agent.
+              -# Run the libFuzzer campaign single-process through tapi_fuzz.
+              -# Check the campaign executed and coverage moved.
+              -# Collect, deduplicate and log the crashes (D7).
+
+              @par Expected Results:
+              - The iteration passes when the campaign progressed or saved a
+                real defect; it fails only when the campaign did not run (a
+                broken harness). On the hardened pin it passes via progress
+                with no defect saved.
+        -->
+        <run name="fuzz_parse">
+            <script name="fuzz_parse">
+                <objective>
+                    Fuzzing campaign over client_parse_request (ASan),
+                    single-process.
+
+                    - Fails only if the campaign neither progressed nor saved
+                      a real defect.
+                    - Crashes are logged, not failed (decision D7).
+
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>

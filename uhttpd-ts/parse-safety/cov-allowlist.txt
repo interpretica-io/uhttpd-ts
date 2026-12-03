@@ -1,0 +1,19 @@
+# SanitizerCoverage allowlist for the uhttpd parse-safety fuzz target.
+#
+# Instrument only the HTTP request-line parse entry and the harness.
+# client_parse_request's one cross-unit reference is blobmsg_add_field
+# (stubbed in the harness); its only same-unit callee is find_idx, which is
+# kept by that reference. Restricting SanitizerCoverage to the entry keeps
+# the coverage PC-table (__sancov_pcs) from holding a pointer to every
+# function in client.c. Without this, the retained PC-table roots the
+# daemon functions (uh_accept_client, client_parse_header, uh_handle_request,
+# the ustream and uloop callbacks, the tls path), which -Wl,--gc-sections
+# then cannot drop, and their callees (ustream_printf, uloop_timeout_set,
+# uh_split_header, uh_chunk_*, tls_*) are not defined in this parser-only
+# build, so the link fails. With the allowlist, those functions carry no
+# coverage reference, gc-sections drops them, and only client_parse_request
+# (with find_idx) is linked and fuzzed.
+#
+# One function per line, special-case-list syntax (clang -fsanitize-coverage-allowlist).
+fun:client_parse_request
+fun:LLVMFuzzerTestOneInput
