@@ -1,0 +1,67 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Security regression tests</description>
+
+    <!-- @page security Security Tests
+          @objective Regression tests for the unauthenticated slow-body denial
+          of service: uhttpd arms no timeout while a request body is read, so a
+          client that completes its headers, announces a body and then stalls
+          pins its connection slot indefinitely and, with max_connections such
+          connections, denies service to everyone.  The finding is proven both
+          effective on the vulnerable build (known-bad control) and fixed on
+          the patched build.
+
+          @par Test Groups:
+          - @ref security-body_timeout_dos - request-body stall DoS (A/B)
+    -->
+
+    <author mailto="maxim.menshikov@interpretica.io" />
+
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>Prepare security group environment. @md</objective>
+            </script>
+        </prologue>
+        <epilogue>
+            <script name="epilogue">
+                <objective>Finalize security group environment. @md</objective>
+            </script>
+        </epilogue>
+
+        <!-- @page security-body_timeout_dos Request-body stall DoS
+              @objective Prove that stalled POST /ubus bodies exhaust the client
+              slots and deny service on the vulnerable build, and that the
+              request-body timeout keeps the server available on the fixed
+              build.
+
+              @par Test Parameters:
+              | Parameter | Values       | Description                   |
+              |===========|==============|===============================|
+              | build     | vuln / fixed | real uhttpd build under test  |
+
+              @par Expected Results:
+              - build=vuln: no probe is answered while the slots are pinned
+                (known-bad control).
+              - build=fixed: every probe is answered; the stalled connections
+                are reclaimed after network_timeout.
+        -->
+        <run name="body_timeout_dos">
+            <script name="body_timeout_dos">
+                <objective>
+                    Request-body stall DoS regression, driven against the real
+                    uhttpd + its ubus bridge.
+                    - build=vuln: service is fully denied under the stall
+                      (known-bad control).
+                    - build=fixed: service stays up; slots are reclaimed after
+                      network_timeout.
+                    @md
+                </objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+        </run>
+    </session>
+</package>

@@ -1,0 +1,57 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Functional HTTP tests</description>
+
+    <!-- @page http HTTP Tests
+          @objective Functional coverage of the real uhttpd over the wire: the
+          common request shapes checked at the socket level, and an on-the-wire
+          confirmation captured with TAD.
+
+          @par Test Groups:
+          - @ref http-http_basic    - GET / HEAD / status codes
+          - @ref http-http_wire_tad - packet-level confirmation via TAD
+    -->
+
+    <author mailto="maxim.menshikov@interpretica.io" />
+
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>Prepare HTTP group environment. @md</objective>
+            </script>
+        </prologue>
+        <epilogue>
+            <script name="epilogue">
+                <objective>Finalize HTTP group environment. @md</objective>
+            </script>
+        </epilogue>
+
+        <!-- @page http-http_basic Basic functional HTTP
+              @objective GET and HEAD of an existing document answer 200, a
+              missing document answers 404; the served size of GET / is charted.
+        -->
+        <run name="http_basic">
+            <script name="http_basic">
+                <objective>
+                    Drive the real uhttpd and check status lines for GET, HEAD
+                    and a missing document.
+                    @md
+                </objective>
+            </script>
+        </run>
+
+        <!-- @page http-http_wire_tad On-the-wire HTTP with TAD
+              @objective A TAD loopback sniffer confirms the server answers the
+              HTTP exchange on the wire; the captured packet count is charted.
+        -->
+        <run name="http_wire_tad">
+            <script name="http_wire_tad">
+                <objective>
+                    Confirm at the packet level, with a TAD TCP/IPv4/Ethernet
+                    CSAP, that uhttpd answers a GET / on loopback.
+                    @md
+                </objective>
+            </script>
+        </run>
+    </session>
+</package>

@@ -1,0 +1,50 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>uhttpd Test Suite</description>
+
+    <!-- @page uhttpd-ts uhttpd Test Suite
+          @objective Functional and security test suite for the OpenWrt uhttpd
+          web server, driving the real daemon over the wire.  The functional
+          group crafts raw HTTP with TAD; the security group regresses the
+          unauthenticated slow-body denial of service against a vulnerable and
+          a fixed build.
+
+          @par Test Groups:
+          - @ref http     - functional HTTP over TAD (GET / HEAD / status)
+          - @ref security - request-body stall DoS (A/B)
+    -->
+
+    <author mailto="maxim.menshikov@interpretica.io" />
+
+    <session track_conf="silent">
+        <!-- @page uhttpd-ts-prologue Test Suite Prologue
+              @objective Build the uhttpd tool tree once for all groups.
+        -->
+        <prologue>
+            <script name="prologue">
+                <objective>
+                    Build the uhttpd tool tree (uhttpd vuln+fixed, the ubus
+                    bridge, the uhttpd_dos client and a staged ubusd) on the
+                    Test Agent.
+                    @md
+                </objective>
+            </script>
+        </prologue>
+
+        <!-- @page uhttpd-ts-epilogue Test Suite Epilogue
+              @objective Finalize test execution.
+        -->
+        <epilogue>
+            <script name="epilogue">
+                <objective>Finalize test execution. @md</objective>
+            </script>
+        </epilogue>
+
+        <run>
+            <package name="http" />
+        </run>
+        <run>
+            <package name="security" />
+        </run>
+    </session>
+</package>

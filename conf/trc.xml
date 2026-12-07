@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<trc_db unknown_exp_status="passed_ok">
+  <test name="uhttpd-ts" type="package">
+    <objective>uhttpd Test Suite</objective>
+    <notes />
+    <iter result="PASSED">
+      <notes />
+      <test name="prologue" type="script">
+        <objective>Test suite prologue</objective>
+        <notes />
+        <iter result="PASSED"><notes /></iter>
+      </test>
+
+      <test name="http" type="package">
+        <objective>Functional HTTP tests</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="prologue" type="script">
+            <objective>HTTP group prologue</objective>
+            <notes /><iter result="PASSED"><notes /></iter>
+          </test>
+          <test name="http_basic" type="script">
+            <objective>Basic functional HTTP (GET/HEAD/404)</objective>
+            <notes /><iter result="PASSED"><notes /></iter>
+          </test>
+          <test name="http_wire_tad" type="script">
+            <objective>On-the-wire HTTP confirmation via TAD</objective>
+            <notes /><iter result="PASSED"><notes /></iter>
+          </test>
+          <test name="epilogue" type="script">
+            <objective>HTTP group epilogue</objective>
+            <notes /><iter result="PASSED"><notes /></iter>
+          </test>
+        </iter>
+      </test>
+
+      <test name="security" type="package">
+        <objective>Security regression tests</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="prologue" type="script">
+            <objective>Security group prologue</objective>
+            <notes /><iter result="PASSED"><notes /></iter>
+          </test>
+          <test name="body_timeout_dos" type="script">
+            <objective>Request-body stall DoS (live-daemon A/B)</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><notes /></iter>
+          </test>
+          <test name="epilogue" type="script">
+            <objective>Security group epilogue</objective>
+            <notes /><iter result="PASSED"><notes /></iter>
+          </test>
+        </iter>
+      </test>
+
+      <test name="epilogue" type="script">
+        <objective>Test suite epilogue</objective>
+        <notes /><iter result="PASSED"><notes /></iter>
+      </test>
+    </iter>
+  </test>
+</trc_db>

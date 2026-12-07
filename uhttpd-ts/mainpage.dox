@@ -1,0 +1,6 @@
+/** @mainpage uhttpd-ts
+
+Functional and security test suite for the OpenWrt uhttpd web server.
+See README.md for the design and the slow-body DoS regression.
+
+*/
