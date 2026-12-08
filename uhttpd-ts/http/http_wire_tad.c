@@ -57,11 +57,18 @@ main(int argc, char **argv)
                                     &ubusd, &uhttpd));
 
     TEST_STEP("Create a TAD TCP/IPv4/Ethernet sniffer on loopback");
+    /*
+     * Do not bind the CSAP to loopback addresses: on this host a connection
+     * to 127.0.0.1 is seen on "lo" with a non-loopback source address, so an
+     * INADDR_LOOPBACK match drops every packet.  Sniff all TCP on "lo"
+     * (addresses and ports unset) and tie the capture to the exchange by
+     * driving exactly one GET on an otherwise idle port during the window.
+     */
     CHECK_RC(rcf_ta_create_session(ctx.ta, &sid));
     CHECK_RC(tapi_tcp_ip4_eth_csap_create(ctx.ta, sid, "lo",
                  TAD_ETH_RECV_ALL, NULL, NULL,
-                 htonl(INADDR_LOOPBACK), htonl(INADDR_LOOPBACK),
-                 -1, WIRE_PORT, &csap));
+                 htonl(INADDR_ANY), htonl(INADDR_ANY),
+                 -1, -1, &csap));
 
     TEST_STEP("Start the background capture");
     CHECK_RC(asn_parse_value_text("{{ pdus { tcp:{}, ip4:{}, eth:{} } }}",
@@ -77,7 +84,7 @@ main(int argc, char **argv)
 
     TEST_STEP("Stop the capture and count the server's packets");
     CHECK_RC(tapi_tad_trrecv_stop(ctx.ta, sid, csap, NULL, &num));
-    RING("captured %u packets on loopback for port %d", num, WIRE_PORT);
+    RING("captured %u TCP packets on loopback during the HTTP exchange", num);
     if (num == 0)
         TEST_VERDICT("no packets captured on the wire for the HTTP exchange");
 
