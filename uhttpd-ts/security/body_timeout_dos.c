@@ -39,7 +39,7 @@
 /* localhost port and slot/timeout budget for the run */
 #define DOS_PORT          18090
 #define DOS_MAX_CONN      4
-#define DOS_NET_TIMEOUT   3      /* seconds */
+#define DOS_NET_TIMEOUT   8      /* seconds */
 #define DOS_PROBES        5
 
 int

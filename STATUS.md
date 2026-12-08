@@ -27,3 +27,17 @@ is read; stalled `POST /ubus` bodies exhaust the client slots).
   before any ubus session/ACL check, so no credentials are needed.
 - The agent runs as root (`conf/rcf.conf` sudo) because `ubusd` denies
   `PUBLISH` to a non-root client.
+- `network_timeout` for the A/B is 8 s, not 3 s. uhttpd arms the header-phase
+  timeout the moment it accepts a connection and only cancels it once the
+  request line and headers are parsed. Under the dispatcher's load the parse
+  can lag the accept, so with a 3 s timeout the header timeout fired before
+  uhttpd reached the body phase: even the vulnerable build closed the stalled
+  connection at ~3 s and looked fixed (availability 100 % under attack, so the
+  known-bad control failed). 8 s gives uhttpd room to parse the headers and
+  enter the body phase, where the real difference shows: the vulnerable build
+  then holds the body with no deadline (0 % available) and the fixed build
+  reclaims the slot at the timeout (100 %).
+- `http_wire_tad` sniffs all TCP on `lo` with addresses and ports unset. This
+  host routes a connection to 127.0.0.1 onto `lo` with a non-loopback source
+  address, so a CSAP bound to `INADDR_LOOPBACK` matched nothing; one GET on an
+  otherwise idle port ties the capture to the exchange instead.
